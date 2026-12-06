@@ -81,6 +81,7 @@ GameObject:
   - component: {fileID: 6631994223768539301}
   - component: {fileID: 4561738114114459898}
   - component: {fileID: 5012163935992197107}
+  - component: {fileID: 7845123901234567891}
   m_Layer: 0
   m_Name: Player 1
   m_TagString: Untagged
@@ -790,6 +791,40 @@ MonoBehaviour:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 0
+--- !u!114 &7845123901234567891
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1794816818876748870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4f8a219c6e34b7198f2a5d0e1c73b4e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WizardAnimator
+  ShowTopMostFoldoutHeaderGroup: 1
+  wizardAnimator: {fileID: 0}
+  referenceSpeed: 10
+  moveThreshold: 0.05
+  smoothing: 12
+  airborneGrace: 0.12
+  jumpUngroundGrace: 0.12
+  syncedMove:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: {x: 0, y: 0}
+  syncedGrounded:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 1
+  syncedJumpCount:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
 --- !u!1 &2662384203752171995
 GameObject:
   m_ObjectHideFlags: 0
@@ -1113,6 +1148,10 @@ PrefabInstance:
       propertyPath: m_Controller
       value: 
       objectReference: {fileID: 9100000, guid: 63f2648b9eb07b64ebc7833f0f398711, type: 2}
+    - target: {fileID: 5866666021909216657, guid: f378f63555b610d489481e6116d93123, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects:
     - {fileID: 65702495048144492, guid: f378f63555b610d489481e6116d93123, type: 3}
