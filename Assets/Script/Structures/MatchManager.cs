@@ -25,11 +25,21 @@ public class MatchManager : NetworkBehaviour
     public Transform lobbySpawnPoint;
     public Transform spawnPointA;
     public Transform spawnPointB;
+
+    [Tooltip("Arena spawn points for 1v1 rounds (e.g. 4 spawns arranged as opposing pairs [0,1] and [2,3]). Falls back to spawnPointA/spawnPointB if fewer than 2 valid entries exist.")]
+    public Transform[] arenaSpawnPoints;
+
     public float countdownDuration = 10f;
     public int winScore = 3;
 
     [Tooltip("Anyone who falls below this world height (off the edge of the map, into the void) is treated as killed.")]
     public float voidKillY = -20f;
+
+    [Header("Zone Culling")]
+    [Tooltip("Optional Lobby root (auto-resolved from Map/Lobby if unset). Renderers/Terrains/Lights/Animators are toggled off during combat without disabling GameObjects or Colliders.")]
+    public GameObject lobbyZoneRoot;
+    [Tooltip("Optional Arena root (auto-resolved from Map/TownPlazaArena if unset). Renderers/Terrains/Lights/Animators are toggled off while in the Lobby.")]
+    public GameObject arenaZoneRoot;
 
     public NetworkVariable<MatchPhase> phase = new NetworkVariable<MatchPhase>(MatchPhase.Lobby);
     public NetworkVariable<bool> playerAReady = new NetworkVariable<bool>(false);
@@ -51,6 +61,21 @@ public class MatchManager : NetworkBehaviour
     public NetworkVariable<ulong> clientBId = new NetworkVariable<ulong>(ulong.MaxValue);
 
     private Coroutine countdownRoutine;
+    private int lastSpawnPairIndex = -1;
+    private Transform lastSpawnA;
+    private Transform lastSpawnB;
+
+    private struct ZoneCache
+    {
+        public Renderer[] renderers;
+        public Terrain[] terrains;
+        public Light[] lights;
+        public Animator[] animators;
+    }
+
+    private bool zoneCullingInitialized;
+    private ZoneCache lobbyCache;
+    private ZoneCache arenaCache;
 
     void Awake()
     {
@@ -59,6 +84,12 @@ public class MatchManager : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
+        // Phase-based zone culling runs on EVERY client (host + remote clients) so each
+        // machine only renders the zone players are currently occupying.
+        phase.OnValueChanged += OnPhaseChangedForCulling;
+        soloPracticing.OnValueChanged += OnSoloPracticingChangedForCulling;
+        ApplyZoneCulling();
+
         if (!IsServer) return;
 
         NetworkManager.Singleton.OnClientConnectedCallback += OnClientConnected;
@@ -215,7 +246,9 @@ public class MatchManager : NetworkBehaviour
     {
         soloPracticing.Value = true;
         RebuildDeckForClient(clientA);
-        TeleportPlayer(clientA, spawnPointA);
+        Transform soloSpawn = PickSoloSpawn();
+        lastSpawnA = soloSpawn;
+        TeleportPlayer(clientA, soloSpawn);
         Health h = GetHealthForClient(clientA);
         if (h != null) h.ResetHealth();
         ResetManaForClient(clientA);
@@ -328,7 +361,12 @@ public class MatchManager : NetworkBehaviour
             // the winner screen - park them on their spawn until everyone
             // returns to the lobby.
             if (phase.Value == MatchPhase.MatchOver)
-                TeleportPlayer(victimId, victimId == clientA ? spawnPointA : spawnPointB);
+            {
+                Transform parkPoint = victimId == clientA
+                    ? (lastSpawnA != null ? lastSpawnA : PickSoloSpawn())
+                    : (lastSpawnB != null ? lastSpawnB : PickSoloSpawn());
+                TeleportPlayer(victimId, parkPoint);
+            }
             return;
         }
 
@@ -361,12 +399,16 @@ public class MatchManager : NetworkBehaviour
     }
 
     // Shared between "match just started" and "someone just got a kill" -
-    // teleports both players to their fixed spawn points and resets
+    // teleports both players to a fair opposing spawn pair and resets
     // health/buffs/hand/mana for a clean start to the round.
     void ResetPositionsAndHealth()
     {
-        TeleportPlayer(clientA, spawnPointA);
-        TeleportPlayer(clientB, spawnPointB);
+        PickDuelSpawnPair(out Transform targetA, out Transform targetB);
+        lastSpawnA = targetA;
+        lastSpawnB = targetB;
+
+        TeleportPlayer(clientA, targetA);
+        TeleportPlayer(clientB, targetB);
 
         Health ha = GetHealthForClient(clientA);
         if (ha != null) { ha.ResetHealth(); ha.ClearBuffs(); }
@@ -378,6 +420,92 @@ public class MatchManager : NetworkBehaviour
         ClearHandForClient(clientB);
         ResetManaForClient(clientA);
         ResetManaForClient(clientB);
+    }
+
+    // Collects valid non-null entries from arenaSpawnPoints; returns false if fewer than 2 exist.
+    int CollectValidArenaSpawns(Transform[] buffer)
+    {
+        if (arenaSpawnPoints == null) return 0;
+        int count = 0;
+        for (int i = 0; i < arenaSpawnPoints.Length && count < buffer.Length; i++)
+        {
+            if (arenaSpawnPoints[i] != null)
+                buffer[count++] = arenaSpawnPoints[i];
+        }
+        return count;
+    }
+
+    // Chooses a fair, varied opposing pair of spawns for clientA and clientB.
+    // Assumes arenaSpawnPoints are grouped as opposing pairs ([0,1], [2,3], ...);
+    // falls back cleanly to spawnPointA/spawnPointB when fewer than 2 entries exist.
+    void PickDuelSpawnPair(out Transform targetA, out Transform targetB)
+    {
+        int capacity = arenaSpawnPoints != null ? arenaSpawnPoints.Length : 0;
+        if (capacity >= 2)
+        {
+            Transform[] valid = new Transform[capacity];
+            int count = CollectValidArenaSpawns(valid);
+            if (count >= 2)
+            {
+                Transform p0;
+                Transform p1;
+
+                if (count >= 4)
+                {
+                    int pairCount = count / 2;
+                    int pairIdx = Random.Range(0, pairCount);
+                    // Prefer alternating pairs across consecutive rounds so all spawns see play.
+                    if (pairCount > 1 && pairIdx == lastSpawnPairIndex && Random.value < 0.75f)
+                        pairIdx = (pairIdx + Random.Range(1, pairCount)) % pairCount;
+
+                    lastSpawnPairIndex = pairIdx;
+                    p0 = valid[pairIdx * 2];
+                    p1 = valid[pairIdx * 2 + 1];
+                }
+                else if (count == 3)
+                {
+                    int i0 = Random.Range(0, count);
+                    int i1 = (i0 + Random.Range(1, count)) % count;
+                    p0 = valid[i0];
+                    p1 = valid[i1];
+                }
+                else
+                {
+                    p0 = valid[0];
+                    p1 = valid[1];
+                }
+
+                if (Random.value < 0.5f)
+                {
+                    targetA = p0;
+                    targetB = p1;
+                }
+                else
+                {
+                    targetA = p1;
+                    targetB = p0;
+                }
+                return;
+            }
+        }
+
+        targetA = spawnPointA != null ? spawnPointA : spawnPointB;
+        targetB = spawnPointB != null ? spawnPointB : spawnPointA;
+    }
+
+    // Picks a valid arena spawn for solo practice (or MatchOver fallback).
+    Transform PickSoloSpawn()
+    {
+        int capacity = arenaSpawnPoints != null ? arenaSpawnPoints.Length : 0;
+        if (capacity > 0)
+        {
+            Transform[] valid = new Transform[capacity];
+            int count = CollectValidArenaSpawns(valid);
+            if (count > 0)
+                return valid[Random.Range(0, count)];
+        }
+
+        return spawnPointA != null ? spawnPointA : spawnPointB;
     }
 
     void ClearHandForClient(ulong clientId)
@@ -420,11 +548,145 @@ public class MatchManager : NetworkBehaviour
         return client.PlayerObject.GetComponent<Health>();
     }
 
+    void OnPhaseChangedForCulling(MatchPhase previous, MatchPhase current)
+    {
+        ApplyZoneCulling();
+    }
+
+    void OnSoloPracticingChangedForCulling(bool previous, bool current)
+    {
+        ApplyZoneCulling();
+    }
+
+    void EnsureZoneCaches()
+    {
+        if (zoneCullingInitialized) return;
+        zoneCullingInitialized = true;
+
+        if (lobbyZoneRoot == null || arenaZoneRoot == null)
+        {
+            GameObject mapRoot = GameObject.Find("Map");
+            if (mapRoot != null)
+            {
+                if (lobbyZoneRoot == null)
+                {
+                    Transform t = mapRoot.transform.Find("Lobby");
+                    if (t != null) lobbyZoneRoot = t.gameObject;
+                }
+                if (arenaZoneRoot == null)
+                {
+                    Transform t = mapRoot.transform.Find("TownPlazaArena");
+                    if (t != null) arenaZoneRoot = t.gameObject;
+                }
+            }
+            if (lobbyZoneRoot == null) lobbyZoneRoot = GameObject.Find("Lobby");
+            if (arenaZoneRoot == null) arenaZoneRoot = GameObject.Find("TownPlazaArena");
+        }
+
+        if (lobbyZoneRoot != null && arenaZoneRoot != null)
+        {
+            lobbyCache = BuildZoneCache(lobbyZoneRoot);
+            arenaCache = BuildZoneCache(arenaZoneRoot);
+        }
+    }
+
+    static ZoneCache BuildZoneCache(GameObject root)
+    {
+        // Only capture components that are initially enabled so intentionally disabled
+        // objects are never accidentally enabled on zone toggle.
+        Renderer[] allRenderers = root.GetComponentsInChildren<Renderer>(false);
+        Terrain[] allTerrains = root.GetComponentsInChildren<Terrain>(false);
+        Light[] allLights = root.GetComponentsInChildren<Light>(false);
+        Animator[] allAnimators = root.GetComponentsInChildren<Animator>(false);
+
+        return new ZoneCache
+        {
+            renderers = FilterEnabled(allRenderers),
+            terrains = FilterEnabled(allTerrains),
+            lights = FilterEnabled(allLights),
+            animators = FilterEnabled(allAnimators)
+        };
+    }
+
+    static T[] FilterEnabled<T>(T[] source) where T : Behaviour
+    {
+        int count = 0;
+        for (int i = 0; i < source.Length; i++)
+            if (source[i] != null && source[i].enabled) count++;
+
+        T[] result = new T[count];
+        int idx = 0;
+        for (int i = 0; i < source.Length; i++)
+            if (source[i] != null && source[i].enabled) result[idx++] = source[i];
+        return result;
+    }
+
+    static Renderer[] FilterEnabled(Renderer[] source)
+    {
+        int count = 0;
+        for (int i = 0; i < source.Length; i++)
+            if (source[i] != null && source[i].enabled) count++;
+
+        Renderer[] result = new Renderer[count];
+        int idx = 0;
+        for (int i = 0; i < source.Length; i++)
+            if (source[i] != null && source[i].enabled) result[idx++] = source[i];
+        return result;
+    }
+
+    static void SetZoneVisible(in ZoneCache cache, bool visible)
+    {
+        if (cache.renderers != null)
+        {
+            for (int i = 0; i < cache.renderers.Length; i++)
+                if (cache.renderers[i] != null) cache.renderers[i].enabled = visible;
+        }
+        if (cache.terrains != null)
+        {
+            for (int i = 0; i < cache.terrains.Length; i++)
+            {
+                if (cache.terrains[i] != null)
+                {
+                    cache.terrains[i].enabled = visible;
+                    cache.terrains[i].drawTreesAndFoliage = visible;
+                }
+            }
+        }
+        if (cache.lights != null)
+        {
+            for (int i = 0; i < cache.lights.Length; i++)
+                if (cache.lights[i] != null) cache.lights[i].enabled = visible;
+        }
+        if (cache.animators != null)
+        {
+            for (int i = 0; i < cache.animators.Length; i++)
+                if (cache.animators[i] != null) cache.animators[i].enabled = visible;
+        }
+    }
+
+    void ApplyZoneCulling()
+    {
+        EnsureZoneCaches();
+
+        // Only cull when BOTH zones exist so standalone test scenes never hide the only map.
+        if (lobbyZoneRoot == null || arenaZoneRoot == null) return;
+
+        bool inArena = phase.Value == MatchPhase.InProgress
+                    || phase.Value == MatchPhase.MatchOver
+                    || (phase.Value == MatchPhase.Solo && soloPracticing.Value);
+
+        SetZoneVisible(in lobbyCache, !inArena);
+        SetZoneVisible(in arenaCache, inArena);
+    }
+
     // Unsubscribe from NetworkManager events on despawn so a destroyed
     // MatchManager can't have a stale callback fire later (this caused a
     // UI glitch on the host's return to the main menu before it was added).
     public override void OnNetworkDespawn()
     {
+        phase.OnValueChanged -= OnPhaseChangedForCulling;
+        soloPracticing.OnValueChanged -= OnSoloPracticingChangedForCulling;
+
         if (NetworkManager.Singleton != null)
         {
             NetworkManager.Singleton.OnClientConnectedCallback -= OnClientConnected;
