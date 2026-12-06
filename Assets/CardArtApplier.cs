@@ -167,7 +167,9 @@ public static class CardArtApplier
         if (mf == null) mf = art.gameObject.AddComponent<MeshFilter>();
         var mr = art.GetComponent<MeshRenderer>();
         if (mr == null) mr = art.gameObject.AddComponent<MeshRenderer>();
-        mf.sharedMesh = quadMesh;
+        // Keep the card-shaped face from Tools > Slingers > Shape Cards To Art Border if it exists.
+        Mesh shapedFace = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Objects/Cards/Shapes/CardArtShape.asset");
+        mf.sharedMesh = shapedFace != null ? shapedFace : quadMesh;
         mr.sharedMaterial = mat;
         mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         mr.receiveShadows = false;

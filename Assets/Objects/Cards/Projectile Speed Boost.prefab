@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 914734235189803750}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: ebc7a69968b362b4e898238fcaaa68cc, type: 2}
 --- !u!23 &2417037255129568707
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -283,6 +283,7 @@ GameObject:
   - component: {fileID: 2942367174828203376}
   - component: {fileID: 1044053690991604590}
   - component: {fileID: -1623925174380888865}
+  - component: {fileID: 4440620992055522596}
   m_Layer: 0
   m_Name: Projectile Speed Boost
   m_TagString: Untagged
@@ -314,7 +315,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8442890205547704302}
-  m_Mesh: {fileID: -462981019419857548, guid: 8953fe0b9626bcb498e1dcd64a406a99, type: 3}
+  m_Mesh: {fileID: 4300000, guid: b58a769ed6c26eb48959fd6f7e8270af, type: 2}
 --- !u!23 &1044053690991604590
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -383,3 +384,18 @@ MonoBehaviour:
   manaCost: 1
   duration: 10
   forceBonus: 15
+--- !u!114 &4440620992055522596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8442890205547704302}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02cd90f91c91dec45a53763fb3b31d2a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CardFaceText
+  nameColor: {r: 1, g: 1, b: 1, a: 1}
+  costColor: {r: 1, g: 1, b: 1, a: 1}
+  descriptionColor: {r: 0.96, g: 0.94, b: 0.9, a: 1}

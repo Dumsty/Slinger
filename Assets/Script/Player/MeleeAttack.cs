@@ -47,7 +47,7 @@ public class MeleeAttack : NetworkBehaviour
             cooldownBar.value = cooldownTimer / cooldown;
         }
 
-        if (Input.GetKeyDown(KeyCode.F) && cooldownTimer <= 0)
+        if (Input.GetKeyDown(KeyCode.F) && cooldownTimer <= 0 && !MatchManager.RoundFrozenNow())
         {
             cooldownTimer = cooldown;
             Attack();

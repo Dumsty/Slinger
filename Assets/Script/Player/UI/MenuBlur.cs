@@ -22,7 +22,9 @@ public class MenuBlur : MonoBehaviour
         foreach (var menu in menusToWatch)
             if (menu != null && menu.activeInHierarchy) { anyMenuOpen = true; break; }
 
-        float target = anyMenuOpen ? 1f : 0f;
-        blurVolume.weight = Mathf.MoveTowards(blurVolume.weight, target, fadeSpeed * Time.deltaTime);
+        // Blur appears instantly when a menu opens, and fades out when it closes.
+        // (Unscaled time, so the fade still runs while the game is paused.)
+        if (anyMenuOpen) blurVolume.weight = 1f;
+        else blurVolume.weight = Mathf.MoveTowards(blurVolume.weight, 0f, fadeSpeed * Time.unscaledDeltaTime);
     }
 }
