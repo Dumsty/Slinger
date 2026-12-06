@@ -30,6 +30,8 @@ public class MatchManager : NetworkBehaviour
     public Transform[] arenaSpawnPoints;
 
     public float countdownDuration = 10f;
+    [Tooltip("Seconds players are frozen (can't move, cast or melee) at the start of every multiplayer round.")]
+    public float roundStartFreeze = 3f;
     public int winScore = 3;
 
     [Tooltip("Anyone who falls below this world height (off the edge of the map, into the void) is treated as killed.")]
@@ -50,6 +52,8 @@ public class MatchManager : NetworkBehaviour
     public NetworkVariable<bool> isSoloMode = new NetworkVariable<bool>(false);
     public NetworkVariable<bool> soloPracticing = new NetworkVariable<bool>(false);
     public NetworkVariable<int> winner = new NetworkVariable<int>(0); // 0 = none, 1 = A, 2 = B
+    // Seconds left of the start-of-round freeze (0 when players can move).
+    public NetworkVariable<float> roundFreezeRemaining = new NetworkVariable<float>(0f);
 
     // clientA/clientB are the server's own working copies of who occupies
     // each slot. clientAId/clientBId are the networked mirrors of the same
@@ -61,6 +65,7 @@ public class MatchManager : NetworkBehaviour
     public NetworkVariable<ulong> clientBId = new NetworkVariable<ulong>(ulong.MaxValue);
 
     private Coroutine countdownRoutine;
+    private Coroutine freezeRoutine;
     private int lastSpawnPairIndex = -1;
     private Transform lastSpawnA;
     private Transform lastSpawnB;
@@ -164,6 +169,38 @@ public class MatchManager : NetworkBehaviour
         return phase.Value == MatchPhase.InProgress;
     }
 
+    // True during the short countdown at the start of each multiplayer
+    // round. PlayerMovement, SelectCard and MeleeAttack check this so
+    // nobody can move, cast or melee until it reaches zero.
+    public bool IsRoundFrozen()
+    {
+        return !isSoloMode.Value && phase.Value == MatchPhase.InProgress && roundFreezeRemaining.Value > 0f;
+    }
+
+    public static bool RoundFrozenNow()
+    {
+        return Singleton != null && Singleton.IsRoundFrozen();
+    }
+
+    void StartRoundFreeze()
+    {
+        if (freezeRoutine != null) StopCoroutine(freezeRoutine);
+        if (roundStartFreeze <= 0f) { roundFreezeRemaining.Value = 0f; return; }
+        freezeRoutine = StartCoroutine(RunRoundFreeze());
+    }
+
+    IEnumerator RunRoundFreeze()
+    {
+        roundFreezeRemaining.Value = roundStartFreeze;
+        while (roundFreezeRemaining.Value > 0f && phase.Value == MatchPhase.InProgress)
+        {
+            roundFreezeRemaining.Value = Mathf.Max(0f, roundFreezeRemaining.Value - Time.deltaTime);
+            yield return null;
+        }
+        roundFreezeRemaining.Value = 0f;
+        freezeRoutine = null;
+    }
+
     public bool IsClientReady(ulong clientId)
     {
         if (clientId == clientAId.Value) return playerAReady.Value;
@@ -202,12 +239,7 @@ public class MatchManager : NetworkBehaviour
             {
                 // Un-readying mid-practice sends the player back to the
                 // lobby, same cleanup as dying.
-                soloPracticing.Value = false;
-                TeleportPlayer(clientA, lobbySpawnPoint);
-                Health h = GetHealthForClient(clientA);
-                if (h != null) { h.ResetHealth(); h.ClearBuffs(); }
-                ClearHandForClient(clientA);
-                ResetManaForClient(clientA);
+                EndSoloPractice();
             }
         }
         else
@@ -251,6 +283,39 @@ public class MatchManager : NetworkBehaviour
         TeleportPlayer(clientA, soloSpawn);
         Health h = GetHealthForClient(clientA);
         if (h != null) h.ResetHealth();
+        ResetManaForClient(clientA);
+    }
+
+    /// <summary>
+    /// Solo only: stops practice and sends the player back to the solo lobby
+    /// with the same cleanup as dying (health, buffs, hand, mana), and
+    /// un-readies them so they ready up again to start a new round.
+    /// Used by the pause menu's "Return to Lobby" button. Does nothing in a
+    /// multiplayer match.
+    /// </summary>
+    public void ReturnSoloToLobby()
+    {
+        if (!IsServer) { ReturnSoloToLobbyServerRpc(); return; }
+        if (!isSoloMode.Value || phase.Value != MatchPhase.Solo) return;
+
+        playerAReady.Value = false;
+        if (soloPracticing.Value) EndSoloPractice();
+    }
+
+    [ServerRpc(RequireOwnership = false)]
+    void ReturnSoloToLobbyServerRpc()
+    {
+        ReturnSoloToLobby();
+    }
+
+    // Shared solo cleanup: back to the lobby spawn with a fresh player.
+    void EndSoloPractice()
+    {
+        soloPracticing.Value = false;
+        TeleportPlayer(clientA, lobbySpawnPoint);
+        Health h = GetHealthForClient(clientA);
+        if (h != null) { h.ResetHealth(); h.ClearBuffs(); }
+        ClearHandForClient(clientA);
         ResetManaForClient(clientA);
     }
 
@@ -420,6 +485,8 @@ public class MatchManager : NetworkBehaviour
         ClearHandForClient(clientB);
         ResetManaForClient(clientA);
         ResetManaForClient(clientB);
+
+        if (phase.Value == MatchPhase.InProgress) StartRoundFreeze();
     }
 
     // Collects valid non-null entries from arenaSpawnPoints; returns false if fewer than 2 exist.

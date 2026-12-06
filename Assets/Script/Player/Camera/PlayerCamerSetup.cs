@@ -101,6 +101,19 @@ public class PlayerCameraSetup : NetworkBehaviour
         }
     }
 
+    // The yaw variable can briefly be unlinked from this object while the
+    // player is being spawned or torn down (e.g. quitting to the menu or a
+    // network shutdown), even though IsSpawned still says true. Writing to it
+    // then only produces a Console warning, so skip the write until it's linked.
+    private bool CanWriteYaw()
+    {
+        return IsOwner
+            && NetworkManager != null
+            && NetworkManager.IsListening
+            && !NetworkManager.ShutdownInProgress
+            && syncedWizardYaw.GetBehaviour() == this;
+    }
+
     private void LateUpdate()
     {
         if (!IsSpawned || wizardRoot == null)
@@ -120,7 +133,8 @@ public class PlayerCameraSetup : NetworkBehaviour
                 float yaw = Mathf.Atan2(localForward.x, localForward.z) *
                     Mathf.Rad2Deg;
 
-                if (Mathf.Abs(Mathf.DeltaAngle(syncedWizardYaw.Value, yaw)) > 0.2f)
+                if (CanWriteYaw() &&
+                    Mathf.Abs(Mathf.DeltaAngle(syncedWizardYaw.Value, yaw)) > 0.2f)
                     syncedWizardYaw.Value = yaw;
 
                 displayedWizardYaw = yaw;

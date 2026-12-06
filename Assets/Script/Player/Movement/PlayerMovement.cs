@@ -70,6 +70,17 @@ public class PlayerMovement : NetworkBehaviour
             return;
         }
 
+        // Start-of-round countdown: hold still (gravity still applies so
+        // the player settles onto their spawn).
+        if (MatchManager.RoundFrozenNow())
+        {
+            sliding = false;
+            Crouching = false;
+            currentVelocity = Vector3.zero;
+            rb.linearVelocity = new Vector3(0f, Mathf.Min(rb.linearVelocity.y, 0f), 0f);
+            return;
+        }
+
         UpdateGroundedState();
         bool effectivelyGrounded = groundedTimer > 0;
         bool wantsCrouch = !UITyping.IsTyping && Input.GetKey(KeyCode.C) && effectivelyGrounded;
@@ -97,6 +108,7 @@ public class PlayerMovement : NetworkBehaviour
         if (!IsOwner) return;
         if (PauseMenu.paused) return;
         if (UITyping.IsTyping) return;
+        if (MatchManager.RoundFrozenNow()) return;
 
         if (Input.GetButtonDown("Jump")) HandleJump();
     }

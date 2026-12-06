@@ -193,6 +193,7 @@ GameObject:
   - component: {fileID: 8693753644030168203}
   - component: {fileID: 6127919856089475607}
   - component: {fileID: 6765950324671665176}
+  - component: {fileID: 7261150378604561032}
   m_Layer: 0
   m_Name: Blind Bolt
   m_TagString: Untagged
@@ -224,7 +225,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3127387534153793472}
-  m_Mesh: {fileID: -462981019419857548, guid: 8953fe0b9626bcb498e1dcd64a406a99, type: 3}
+  m_Mesh: {fileID: 4300000, guid: b58a769ed6c26eb48959fd6f7e8270af, type: 2}
 --- !u!23 &6127919856089475607
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -292,6 +293,21 @@ MonoBehaviour:
   description: Fire a bolt that <b>blinds</b> the hit enemy for a short duration.
   manaCost: 3
   force: 60
+--- !u!114 &7261150378604561032
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3127387534153793472}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02cd90f91c91dec45a53763fb3b31d2a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CardFaceText
+  nameColor: {r: 1, g: 1, b: 1, a: 1}
+  costColor: {r: 1, g: 1, b: 1, a: 1}
+  descriptionColor: {r: 0.96, g: 0.94, b: 0.9, a: 1}
 --- !u!1 &7913038530232209421
 GameObject:
   m_ObjectHideFlags: 0
@@ -332,7 +348,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7913038530232209421}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: ebc7a69968b362b4e898238fcaaa68cc, type: 2}
 --- !u!23 &4452007757359927946
 MeshRenderer:
   m_ObjectHideFlags: 0

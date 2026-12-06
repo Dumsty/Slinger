@@ -21,6 +21,18 @@ public class PlayerHand : NetworkBehaviour
     public float archHeight = 0.05f;
     public AnimationCurve archCurve = AnimationCurve.Linear(0, 1, 1, 0);
 
+    // The local player's hand is drawn by its own overlay camera so the
+    // cards never clip into walls (see FirstPersonHandCamera).
+    public override void OnNetworkSpawn()
+    {
+        if (!IsOwner) return;
+        Camera cam = null;
+        var camSetup = GetComponent<PlayerCameraSetup>();
+        if (camSetup != null) cam = camSetup.playerCamera;
+        if (cam == null) cam = GetComponentInChildren<Camera>(true);
+        FirstPersonHandCamera.Attach(cam);
+    }
+
     public static PlayerHand Local()
     {
         foreach (var ph in FindObjectsByType<PlayerHand>(FindObjectsSortMode.None))
@@ -82,6 +94,7 @@ public class PlayerHand : NetworkBehaviour
             float y = archHeight * archCurve.Evaluate(t);
 
             cards[i].transform.SetParent(handCenter);
+            FirstPersonHandCamera.SetLayerRecursively(cards[i].gameObject, FirstPersonHandCamera.HandLayer);
             cards[i].transform.localPosition = new Vector3(offsetFromCenter, y, z);
             cards[i].transform.localRotation = Quaternion.Euler(0, 0, angle);
         }

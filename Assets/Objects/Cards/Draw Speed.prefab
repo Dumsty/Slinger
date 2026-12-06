@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3715705807026567554}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: ebc7a69968b362b4e898238fcaaa68cc, type: 2}
 --- !u!23 &7248012028153644934
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -102,6 +102,7 @@ GameObject:
   - component: {fileID: 8006328965418512169}
   - component: {fileID: 889448277754394419}
   - component: {fileID: -132488454824935617}
+  - component: {fileID: 852737234582119619}
   m_Layer: 0
   m_Name: Draw Speed
   m_TagString: Untagged
@@ -133,7 +134,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5665038658319888974}
-  m_Mesh: {fileID: -462981019419857548, guid: 8953fe0b9626bcb498e1dcd64a406a99, type: 3}
+  m_Mesh: {fileID: 4300000, guid: b58a769ed6c26eb48959fd6f7e8270af, type: 2}
 --- !u!23 &889448277754394419
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -202,6 +203,21 @@ MonoBehaviour:
   manaCost: 2
   duration: 10
   speedBonus: 1
+--- !u!114 &852737234582119619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5665038658319888974}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02cd90f91c91dec45a53763fb3b31d2a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CardFaceText
+  nameColor: {r: 1, g: 1, b: 1, a: 1}
+  costColor: {r: 1, g: 1, b: 1, a: 1}
+  descriptionColor: {r: 0.96, g: 0.94, b: 0.9, a: 1}
 --- !u!1 &7486049125897210391
 GameObject:
   m_ObjectHideFlags: 0
