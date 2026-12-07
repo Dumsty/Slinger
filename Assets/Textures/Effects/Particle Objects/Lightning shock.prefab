@@ -4912,6 +4912,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6383713509429363594}
+  - component: {fileID: 3855628896272367992}
   m_Layer: 0
   m_Name: Lightning shock
   m_TagString: Untagged
@@ -4935,3 +4936,22 @@ Transform:
   - {fileID: 3884567946465226451}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3855628896272367992
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8889541663368264227}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c10d14a0a4ba6bf40a87158402522a93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpawnSound
+  spawnClips:
+  - {fileID: 8300000, guid: cc91dde774df1fe49997656c43b9798d, type: 3}
+  spawnVolume: 1
+  travelLoop: {fileID: 0}
+  travelVolume: 0.4
+  minDistance: 2
+  maxDistance: 45

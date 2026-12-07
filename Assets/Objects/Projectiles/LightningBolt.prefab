@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1145185696445768865}
   - component: {fileID: -5706836843337909222}
   - component: {fileID: 8173067917096899255}
+  - component: {fileID: 415007222922772694}
   m_Layer: 0
   m_Name: LightningBolt
   m_TagString: Untagged
@@ -227,3 +228,22 @@ LineRenderer:
   m_UseWorldSpace: 1
   m_Loop: 0
   m_ApplyActiveColorSpace: 1
+--- !u!114 &415007222922772694
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5497819611587108505}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c10d14a0a4ba6bf40a87158402522a93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpawnSound
+  spawnClips:
+  - {fileID: 8300000, guid: 90ee74d5b88902747bdaf44d76e33f35, type: 3}
+  spawnVolume: 0.8
+  travelLoop: {fileID: 0}
+  travelVolume: 0.4
+  minDistance: 2
+  maxDistance: 45

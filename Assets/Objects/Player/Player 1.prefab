@@ -82,6 +82,7 @@ GameObject:
   - component: {fileID: 4561738114114459898}
   - component: {fileID: 5012163935992197107}
   - component: {fileID: 7845123901234567891}
+  - component: {fileID: 2429140681170613026}
   m_Layer: 0
   m_Name: Player 1
   m_TagString: Untagged
@@ -1164,3 +1165,39 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: f378f63555b610d489481e6116d93123, type: 3}
   m_PrefabInstance: {fileID: 1746439724498300999}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2429140681170613026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1794816818876748870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a984f5c22cf64a4a97edda8212c00bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerCombatAudio
+  hurtClips:
+  - {fileID: 8300000, guid: 53374c2cbad563b4ca686a4930496fc6, type: 3}
+  - {fileID: 8300000, guid: 1b86ada1bbe607b4e8110e545900c7e9, type: 3}
+  hitConfirmClips:
+  - {fileID: 8300000, guid: 1e2a7e0469bf0d948acbb7ee2054ecbb, type: 3}
+  - {fileID: 8300000, guid: 7f0486194ed0e434ab3048bf9558a627, type: 3}
+  thwackClips:
+  - {fileID: 8300000, guid: 62da69ab59043264c8f9314ce3af2dbc, type: 3}
+  - {fileID: 8300000, guid: 2c070bd81758c4145b894fc214880720, type: 3}
+  - {fileID: 8300000, guid: 74ebdb63cd103ed49aac01761844920e, type: 3}
+  damageVolume: 0.9
+  castClips:
+  - {fileID: 8300000, guid: 3d8b25061c6a49b40980c8d4358a673a, type: 3}
+  - {fileID: 8300000, guid: dbb7d691f1c23d8428d066996d0be957, type: 3}
+  castVolume: 0.6
+  jumpClips:
+  - {fileID: 8300000, guid: 1db73745cfd60544da913fe4dba8c46f, type: 3}
+  - {fileID: 8300000, guid: 14dcbadfe5bdcf548b62ca908286b1da, type: 3}
+  landClips:
+  - {fileID: 8300000, guid: 683f22e92557c9e4a9cb3d789932e01a, type: 3}
+  movementVolume: 0.5
+  jumpVelocityKick: 2.5
+  minAirTimeForLand: 0.3
+  ignoreAfterPhaseChange: 0.75
