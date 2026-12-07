@@ -6,7 +6,8 @@ using Unity.Netcode;
 /// <summary>
 /// End-of-match banner, shown during the MatchOver pause before everyone
 /// returns to the lobby. You see "VICTORY" (gold) or "DEFEAT" (red) with
-/// "PLAYER X WINS" under it; anyone not in the duel just sees who won.
+/// "[winner's username] WINS" under it; anyone not in the duel just sees
+/// who won.
 /// Slams in with a shockwave over a dark banner, in the same style as the
 /// countdown and scoreboard.
 ///
@@ -63,7 +64,10 @@ public class WinnerDisplay : MonoBehaviour
         victory = (w == 1 && meA) || (w == 2 && meB);
         defeat = (meA || meB) && !victory;
 
-        string winnerName = w == 1 ? "PLAYER 1" : "PLAYER 2";
+        // The winner's username (PlayerName), or "PLAYER 1/2" if they've
+        // already left and their slot is empty.
+        ulong winnerId = w == 1 ? mm.clientAId.Value : mm.clientBId.Value;
+        string winnerName = winnerId != ulong.MaxValue ? PlayerName.NameFor(winnerId) : (w == 1 ? "PLAYER 1" : "PLAYER 2");
         title.text = victory ? "VICTORY" : defeat ? "DEFEAT" : winnerName + " WINS";
         sub.text = victory || defeat ? winnerName + " WINS" : "";
 

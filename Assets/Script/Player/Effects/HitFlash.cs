@@ -80,6 +80,7 @@ public class HitFlash : NetworkBehaviour
                 if (r.gameObject.layer == HandLayer) continue;
                 if (r.GetComponentInParent<Card>(true) != null) continue;
                 if (r.GetComponentInParent<Camera>(true) != null) continue;
+                if (r.GetComponent<TMPro.TMP_Text>() != null) continue; // text, e.g. the name tag over the head
                 targets.Add(r);
             }
         }

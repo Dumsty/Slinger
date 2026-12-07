@@ -1,0 +1,229 @@
+# USERNAME BLOCKLIST
+# ==================
+# Words players can't use in their usernames. The menu and the server both
+# check names against this list (UsernameFilter.cs), so editing this file is
+# all it takes - no code changes. Restart Play mode to pick up edits.
+#
+# HOW TO ADD A WORD
+# - One word per line, in plain letters. Capitals, spaces and symbols in this
+#   file are ignored ("F-U-C-K" here means "fuck").
+# - Only add the normal spelling. The filter already catches:
+#     capitals ............................ FuCk, FUCK
+#     spaces/symbols between letters ...... f u c k, f.u.c.k, fu_ck
+#     stretched letters ................... fuuuuck, shiiit
+#     number/symbol swaps ................. sh1t, $hit, a55, b!tch, f*ck, c0ck
+#     look-alike letters .................. SIut (capital I for l), kunt, fvck
+#   Do add spellings that sound or look different, like "biatch" or "phuck".
+# - Put each word in the right section:
+#     [anywhere]     Blocked even inside other letters: "fuck" also blocks
+#                    "xXfuckXx" and "MotherFucker". Use this for most words.
+#     [whole words]  Short words that hide inside lots of innocent words.
+#                    Only blocked as a word of their own: "ass" blocks "Ass",
+#                    "Big Ass", "Big_Ass" and "BigAss" (capital letters
+#                    start a new word) but not "Class", "Assassin" or "Bass".
+#                    All-lowercase "bigass" isn't caught - add joined-up
+#                    phrases like that to [anywhere] ("dumbass" is there).
+#     [allowed]      Innocent words that contain an [anywhere] word, so they
+#                    don't get blocked: "scunthorpe" (cunt), "cocktail"
+#                    (cock), "therapist" (rapist). If a real name gets
+#                    blocked by mistake, add it here.
+# - Lines starting with # are comments.
+#
+# Test a word quickly: type it into the username box in the main menu's Duel
+# screen - it turns red if it's blocked.
+
+[anywhere]
+# --- swearing ---
+fuck
+fck
+fukk
+fuker
+fukin
+phuck
+shit
+shyt
+bitch
+biatch
+biotch
+bytch
+cunt
+twat
+wank
+bastard
+bollock
+piss
+damn
+douche
+skank
+slut
+whore
+asshole
+arsehole
+asshat
+asswipe
+assclown
+assface
+asslick
+assmunch
+dumbass
+dumass
+fatass
+jackass
+lardass
+smartass
+badass
+kissmyass
+dick
+cock
+pussy
+jerkoff
+
+# --- sexual ---
+penis
+vagina
+clit
+dildo
+jizz
+porn
+hentai
+milf
+orgasm
+blowjob
+handjob
+rimjob
+cumshot
+cumslut
+gangbang
+bukkake
+masturbat
+rape
+rapist
+molest
+incest
+pedophile
+paedophile
+
+# --- slurs and hate ---
+nigger
+nigga
+niggah
+nigguh
+nibba
+faggot
+faggit
+fagget
+tranny
+shemale
+retard
+chink
+gook
+kike
+wetback
+beaner
+raghead
+towelhead
+zipperhead
+porchmonkey
+junglebunny
+jigaboo
+hitler
+
+[whole words]
+ass
+asses
+arse
+azz
+tit
+tits
+titty
+titties
+boob
+boobs
+boobies
+cum
+sex
+sexy
+horny
+anal
+anus
+boner
+prick
+crap
+crappy
+fuk
+fuq
+phuk
+stfu
+gtfo
+wtf
+kys
+thot
+pedo
+fag
+fags
+nig
+nigs
+spic
+coon
+jap
+japs
+paki
+wop
+dago
+injun
+honky
+dyke
+lesbo
+tard
+spaz
+nazi
+nazis
+kkk
+
+[allowed]
+# places and names
+scunthorpe
+penistone
+clitheroe
+dickens
+dickinson
+dickson
+dickerson
+benedick
+hancock
+hitchcock
+babcock
+woodcock
+# everyday words
+classclown
+cocktail
+cockpit
+cockatoo
+cockatiel
+cockroach
+cockney
+cocky
+cockle
+cocker
+peacock
+gamecock
+shuttlecock
+stopcock
+weathercock
+pussycat
+pussywillow
+grape
+drape
+scrape
+trapez
+parapet
+rapeseed
+rapper
+wrapper
+trapper
+rappel
+therapist
+shiitake
+shitake
+swank
+retardant

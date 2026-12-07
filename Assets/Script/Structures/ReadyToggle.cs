@@ -21,7 +21,25 @@ public class ReadyToggle : MonoBehaviour
     // without needing a direct reference to this instance.
     private static ReadyToggle activeInstance;
 
-    void OnEnable() { activeInstance = this; }
+    // A message sent before the HUD was up (e.g. PlayerName's username
+    // notice, which can arrive while the game scene is still loading). It's
+    // shown once a ReadyToggle is enabled, unless it's too old by then.
+    private static string pendingMessage;
+    private static float pendingDuration;
+    private static float pendingExpiresAt;
+    private const float PendingMessageLifetime = 15f;
+
+    void OnEnable()
+    {
+        activeInstance = this;
+
+        if (pendingMessage != null)
+        {
+            string message = pendingMessage;
+            pendingMessage = null;
+            if (Time.unscaledTime <= pendingExpiresAt) ShowMessage(message, pendingDuration);
+        }
+    }
 
     void Update()
     {
@@ -60,8 +78,22 @@ public class ReadyToggle : MonoBehaviour
     // (currently: deck isn't full).
     public static void ShowRejectionMessage(string message)
     {
-        if (activeInstance == null || activeInstance.messageText == null) return;
+        ShowMessage(message, 2.5f);
+    }
+
+    // Shows a message in the HUD's message line for `duration` seconds. If
+    // the HUD isn't up yet, it's shown as soon as it is.
+    public static void ShowMessage(string message, float duration)
+    {
+        if (activeInstance == null || activeInstance.messageText == null)
+        {
+            pendingMessage = message;
+            pendingDuration = duration;
+            pendingExpiresAt = Time.unscaledTime + PendingMessageLifetime;
+            return;
+        }
+
         activeInstance.messageText.text = message;
-        activeInstance.messageTimer = 2.5f;
+        activeInstance.messageTimer = duration;
     }
 }
