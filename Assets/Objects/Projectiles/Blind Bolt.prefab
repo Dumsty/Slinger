@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 5945598726385507873}
   - component: {fileID: 273733451668842261}
   - component: {fileID: 2621056475243497198}
+  - component: {fileID: 5502544504763454469}
   m_Layer: 0
   m_Name: Blind Bolt
   m_TagString: Untagged
@@ -5089,3 +5090,22 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
+--- !u!114 &5502544504763454469
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 754386444292667024}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c10d14a0a4ba6bf40a87158402522a93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpawnSound
+  spawnClips:
+  - {fileID: 8300000, guid: a0e08446fe4d22f4f85413c2120d7742, type: 3}
+  spawnVolume: 0.8
+  travelLoop: {fileID: 0}
+  travelVolume: 0.4
+  minDistance: 2
+  maxDistance: 45

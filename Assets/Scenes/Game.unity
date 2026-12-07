@@ -41731,6 +41731,7 @@ GameObject:
   - component: {fileID: 1813569758}
   - component: {fileID: 1813569760}
   - component: {fileID: 1813569759}
+  - component: {fileID: 517393060332306479}
   m_Layer: 0
   m_Name: MatchManager
   m_TagString: Untagged
@@ -44976,3 +44977,26 @@ SceneRoots:
   - {fileID: 216759896}
   - {fileID: 1840930020}
   - {fileID: 1672915878}
+--- !u!114 &517393060332306479
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1813569757}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31f9a962746bbaf4b8c0b8e9a71143c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MatchAudio
+  lobbyMusic: {fileID: 8300000, guid: 2a68b6e641a2459449064d45bd25d411, type: 3}
+  battleMusic: {fileID: 8300000, guid: 427a49235062be948ba476ed1418c460, type: 3}
+  musicVolume: 0.35
+  musicFadeTime: 0.75
+  countdownTick: {fileID: 8300000, guid: 269b4bd76ea31074e91e6e4eededfd07, type: 3}
+  goClip: {fileID: 8300000, guid: 0cb4a41d7bade2e4e9803c2d32410ff3, type: 3}
+  youScoredClip: {fileID: 8300000, guid: da7625603df09844a8c7d16fb8bb08be, type: 3}
+  opponentScoredClip: {fileID: 8300000, guid: c6e411fa13f2d2e4999d246d0327fd1d, type: 3}
+  winJingle: {fileID: 8300000, guid: 3690cc615e0bffb40a4fe3928217a7f3, type: 3}
+  loseJingle: {fileID: 8300000, guid: d5935dde277ba4b4d80293acfe5dfc2c, type: 3}
+  stingerVolume: 0.9
