@@ -6,7 +6,8 @@ using TMPro;
 /// <summary>
 /// Ready/Unready prompt shown in the lobby (or solo, before practicing).
 /// Press the Ready key (R unless rebound in Settings > Key Bindings) to
-/// toggle. Reads the server-confirmed ready state from MatchManager rather
+/// toggle; "Press R" shows under "Unready" as a reminder.
+/// Reads the server-confirmed ready state from MatchManager rather
 /// than tracking it locally, so a rejected ready request (e.g. incomplete
 /// deck) can't desync the displayed text.
 /// This lives in the HUD, which is hidden while the deck shop is open, so
@@ -47,6 +48,7 @@ public class ReadyToggle : MonoBehaviour
 
         bool isReady = LocalIsReady();
         label.text = isReady ? "Ready" : "Unready";
+        UpdateKeyHint(isReady);
 
         if (PauseMenu.paused || DeckStation.editingDeck || UITyping.IsTyping) return;
 
@@ -57,6 +59,46 @@ public class ReadyToggle : MonoBehaviour
     public void Toggle(bool ready)
     {
         SetLocalReady(ready);
+    }
+
+    // White "Press R" under "Unready" (it follows the Ready key if that's
+    // rebound). Made in code as a child of the label, so it hides with it.
+    private TMP_Text keyHint;
+    private string shownKey;
+
+    void UpdateKeyHint(bool isReady)
+    {
+        if (keyHint == null)
+        {
+            var go = new GameObject("PressKeyHint", typeof(RectTransform));
+            go.layer = label.gameObject.layer;
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(label.transform, false);
+            rt.anchorMin = rt.anchorMax = Vector2.zero;   // the label's bottom-left corner
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -10f);  // clear of the "y" in Unready
+            rt.sizeDelta = new Vector2(400f, 40f);
+
+            keyHint = go.AddComponent<TextMeshProUGUI>();
+            keyHint.font = label.font;
+            keyHint.fontSharedMaterial = label.fontSharedMaterial;
+            keyHint.fontSize = 30f;
+            keyHint.fontStyle = FontStyles.Bold;
+            keyHint.color = Color.white;
+            keyHint.alignment = TextAlignmentOptions.TopLeft;
+            keyHint.textWrappingMode = TextWrappingModes.NoWrap;
+            keyHint.overflowMode = TextOverflowModes.Overflow;
+            keyHint.raycastTarget = false;
+        }
+
+        if (keyHint.gameObject.activeSelf == isReady) keyHint.gameObject.SetActive(!isReady);
+
+        string key = KeyBindings.KeyLabel(GameAction.Ready);
+        if (key != shownKey)
+        {
+            shownKey = key;
+            keyHint.text = "Press " + key;
+        }
     }
 
     /// <summary>True while readying up means something: lobby, countdown, or the solo lobby.</summary>

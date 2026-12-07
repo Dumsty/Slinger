@@ -17,8 +17,8 @@ using TMPro;
 /// with the card's description and a spinning 3D model of the card.
 ///
 /// The lobby HUD (with its Ready/Unready text) is hidden while the shop is
-/// open, so the header also has a ready button, and the Ready key (R by
-/// default) readies up from here too.
+/// open, so the bottom of the sidebar has a ready button, and the Ready key
+/// (R by default) readies up from here too.
 /// </summary>
 public class DeckBuilderUI : MonoBehaviour
 {
@@ -403,8 +403,8 @@ public class DeckBuilderUI : MonoBehaviour
         deckFlash = FlashTime;
     }
 
-    // Shows the server-confirmed state: grey "READY UP", gold "READY", and
-    // dimmed while the deck isn't full yet. The key cap follows the binding.
+    // Shows the server-confirmed state: "Ready Up", gold "Ready", and dimmed
+    // while the deck isn't full yet. The key cap follows the binding.
     void UpdateReadyButton()
     {
         if (readyButton == null) return;
@@ -415,7 +415,7 @@ public class DeckBuilderUI : MonoBehaviour
 
         bool ready = ReadyToggle.LocalIsReady();
         bool usable = ready || DeckFull();
-        readyLabel.text = ready ? "READY" : "READY UP";
+        readyLabel.text = ready ? "Ready" : "Ready Up";
         readyLabel.color = ready ? Gold : new Color(1f, 1f, 1f, usable ? 1f : 0.4f);
         readyBack.color = ready ? ReadyOnColor : ButtonColor;
         readyKeyBack.color = new Color(1f, 1f, 1f, usable ? 0.92f : 0.35f);
@@ -425,21 +425,26 @@ public class DeckBuilderUI : MonoBehaviour
         {
             shownReadyKey = key;
             readyKeyText.text = key;
-            // Key cap grows for long names ("Left Click"); the label fills the rest.
+            // Key cap grows for long names ("Left Click"). With a short key the
+            // label stays centred like Save / Delete; otherwise it fills the rest.
             float w = Mathf.Max(42f, readyKeyText.GetPreferredValues(key).x + 20f);
             readyKeyBack.rectTransform.sizeDelta = new Vector2(w, 42f);
-            readyLabel.rectTransform.offsetMin = new Vector2(16f + w + 8f, 0f);
+            float right = 16f + w + 8f;
+            float left = w <= 60f ? right : 16f;
+            readyLabel.rectTransform.offsetMin = new Vector2(left, 0f);
+            readyLabel.rectTransform.offsetMax = new Vector2(-right, 0f);
         }
     }
 
-    void BuildReadyButton(Transform panel)
+    const float ReadyButtonHeight = 60f;   // same as Save / Delete
+
+    // Bottom of the sidebar: the bottom right of the shop, clear of the join
+    // code banner that sits at the top of the screen while hosting.
+    void BuildReadyButton(Transform sidebar)
     {
-        Image back = NewImage("ReadyButton", panel, ButtonColor, 14f);
+        Image back = NewImage("ReadyButton", sidebar, ButtonColor, 12f);
         var rt = back.rectTransform;
-        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(360f, 58f);
-        rt.anchoredPosition = new Vector2(0f, -53f);
+        Stretch(rt, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(20, 16), new Vector2(-20, 16 + ReadyButtonHeight));
 
         readyBack = back;
         readyButton = back.gameObject.AddComponent<Button>();
@@ -447,21 +452,20 @@ public class DeckBuilderUI : MonoBehaviour
         readyButton.onClick.AddListener(ToggleReady);
 
         readyLabel = NewText("Label", rt, 28, Color.white, FontStyles.Bold);
-        readyLabel.characterSpacing = 4;
-        Stretch(readyLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(66, 0), new Vector2(-16, 0));
+        Stretch(readyLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(66, 0), new Vector2(-66, 0));
 
-        // Key cap: a white key with dark text, like the boxes on the Key Bindings page.
+        // Key cap on the right: a white key with dark text, like the boxes on
+        // the Key Bindings page. (The hover card goes left of the label.)
         readyKeyBack = NewImage("Key", rt, Color.white, 8f);
         var k = readyKeyBack.rectTransform;
-        k.anchorMin = k.anchorMax = k.pivot = new Vector2(0f, 0.5f);
-        k.anchoredPosition = new Vector2(16f, 0f);
+        k.anchorMin = k.anchorMax = k.pivot = new Vector2(1f, 0.5f);
+        k.anchoredPosition = new Vector2(-16f, 0f);
         k.sizeDelta = new Vector2(42f, 42f);
         readyKeyText = NewText("Text", k, 24, new Color(0.12f, 0.12f, 0.15f), FontStyles.Bold);
         Stretch(readyKeyText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-        // Grows on hover like the other shop buttons; no spinning card, as it
-        // would land on the key cap.
-        back.gameObject.AddComponent<ButtonHoverInflate>().showSpinningCard = false;
+        // (ButtonHoverInflate adds the same hover grow and spinning card as
+        // Save / Delete by itself.)
         shownReadyKey = null;
     }
 
@@ -650,9 +654,6 @@ public class DeckBuilderUI : MonoBehaviour
             deckSizeText.gameObject.SetActive(true);
         }
 
-        // Ready up, in the middle of the header
-        BuildReadyButton(panel.transform);
-
         // Card grid on the left
         var gridArea = new GameObject("Cards", typeof(RectTransform)).GetComponent<RectTransform>();
         gridArea.SetParent(panel.transform, false);
@@ -705,10 +706,14 @@ public class DeckBuilderUI : MonoBehaviour
             statusText.gameObject.SetActive(true);
         }
 
+        // Ready up button at the very bottom, with the hint just above it.
+        BuildReadyButton(side.transform);
+
+        float hintBottom = 16 + ReadyButtonHeight + 10;
         TMP_Text hint = NewText("Hint", side.transform, 20, new Color(1f, 1f, 1f, 0.45f), FontStyles.Italic);
         hint.textWrappingMode = TextWrappingModes.Normal;
         hint.text = "Hover a card to see what it does. Walk away from the station to close.";
-        Stretch(hint.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(20, 16), new Vector2(-20, 86));
+        Stretch(hint.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(20, hintBottom), new Vector2(-20, hintBottom + 62));
 
         // Hide the old containers now that their contents have moved.
         if (oldScroll != null && oldScroll != shopRoot && !layout.IsChildOf(oldScroll)) oldScroll.gameObject.SetActive(false);
