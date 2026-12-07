@@ -15,7 +15,7 @@ public class DisplayBootstrap : MonoBehaviour
         if (PlayerPrefs.HasKey("ResW") && PlayerPrefs.HasKey("ResH"))
             Screen.SetResolution(PlayerPrefs.GetInt("ResW"), PlayerPrefs.GetInt("ResH"), Screen.fullScreenMode);
 
-        if (PlayerPrefs.HasKey("Volume"))
-            AudioListener.volume = PlayerPrefs.GetFloat("Volume");
+        // Saved master volume, or 50% on first launch.
+        AudioListener.volume = SettingsMenu.SavedVolume();
     }
 }

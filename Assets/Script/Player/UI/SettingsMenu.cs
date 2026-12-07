@@ -28,7 +28,27 @@ public class SettingsMenu : MonoBehaviour
     const string FullscreenKey = "Fullscreen";
     const string ResWKey = "ResW";
     const string ResHKey = "ResH";
-    const string VolumeKey = "Volume";
+    // New key name, so an old saved 0 (from the first exported build) is ignored.
+    public const string VolumeKey = "MasterVolume";
+    public const float DefaultVolume = 0.5f;
+
+    // True while OnEnable lines the slider up with the saved value, so the
+    // slider's own change events can't overwrite the saved volume.
+    bool syncingVolume;
+
+    /// <summary>The saved master volume, or 50% if the player never set one.</summary>
+    public static float SavedVolume()
+    {
+        return Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey, DefaultVolume));
+    }
+
+    // Applies the saved volume (or the 50% default) as soon as the game
+    // launches, before any scene loads, whichever scene the game starts in.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void ApplySavedVolumeAtLaunch()
+    {
+        AudioListener.volume = SavedVolume();
+    }
 
     struct ResPreset
     {
@@ -63,16 +83,19 @@ public class SettingsMenu : MonoBehaviour
 
         if (volumeSlider != null)
         {
-            // Prefer the saved value over whatever AudioListener currently holds,
-            // so scene-load order can't hand us the default of 1.
-            if (PlayerPrefs.HasKey(VolumeKey))
-                AudioListener.volume = PlayerPrefs.GetFloat(VolumeKey);
+            // Prefer the saved value (50% if none) over whatever AudioListener
+            // currently holds, so scene-load order can't hand us a wrong value.
+            AudioListener.volume = SavedVolume();
 
+            // Changing the range can fire the slider's events (including any set
+            // up in the Inspector), so ignore SetVolume until the slider matches.
+            syncingVolume = true;
             volumeSlider.onValueChanged.RemoveListener(SetVolume);   // detach before touching range
             volumeSlider.minValue = 0f;
             volumeSlider.maxValue = 1f;
             volumeSlider.SetValueWithoutNotify(AudioListener.volume);
             volumeSlider.onValueChanged.AddListener(SetVolume);
+            syncingVolume = false;
         }
 
         BuildResolutionOptions();
@@ -102,6 +125,8 @@ public class SettingsMenu : MonoBehaviour
     // Sets master volume for all game audio and remembers it for next launch.
     public void SetVolume(float value)
     {
+        if (syncingVolume) return;
+        value = Mathf.Clamp01(value);
         AudioListener.volume = value;
         PlayerPrefs.SetFloat(VolumeKey, value);
         PlayerPrefs.Save();
