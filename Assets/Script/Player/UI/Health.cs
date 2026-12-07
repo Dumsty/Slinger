@@ -115,6 +115,13 @@ public class Health : NetworkBehaviour
 
         currentHealth.Value = Mathf.Clamp(currentHealth.Value - amount, 0, maxHealth);
 
+        // Tells the attacker's machine to play the hit-confirm sound.
+        if (amount > 0f)
+        {
+            PlayerCombatAudio combatAudio = GetComponent<PlayerCombatAudio>();
+            if (combatAudio != null) combatAudio.ServerOnDamaged(attackerId, currentHealth.Value <= 0);
+        }
+
         HitFlash flash = GetComponent<HitFlash>();
         if (flash != null) flash.TriggerFlash();
 

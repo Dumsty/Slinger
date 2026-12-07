@@ -128,10 +128,14 @@ public class PlayerMana : NetworkBehaviour
     // Owner only (cards are played on the owning client). Spends the mana and
     // returns true, or returns false and flashes the HUD if there isn't enough,
     // in which case nothing is spent.
+    // Fires on the owning client whenever a card is paid for (including
+    // free cards). PlayerCombatAudio uses it for the card-cast sound.
+    public event System.Action<int> Spent;
+
     public bool TrySpend(int cost)
     {
         if (!IsOwner) return false;
-        if (cost <= 0) return true;
+        if (cost <= 0) { Spent?.Invoke(0); return true; }
 
         if (currentMana.Value < cost)
         {
@@ -140,6 +144,7 @@ public class PlayerMana : NetworkBehaviour
         }
 
         SetMana(currentMana.Value - cost);
+        Spent?.Invoke(cost);
         return true;
     }
 

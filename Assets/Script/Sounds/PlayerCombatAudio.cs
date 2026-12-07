@@ -5,8 +5,9 @@ using UnityEngine;
 /// Goes on the Player 1 prefab (same object as Health, PlayerMana, PlayerMovement).
 /// Listens to values the game already syncs over the network, so it doesn't change
 /// any existing script and needs no RPCs:
-///   Health.currentHealth goes down -> hurt / hit-confirm / thwack
-///   PlayerMana.currentMana goes down -> card cast sound
+///   Health.currentHealth goes down -> hurt / thwack
+///   Health tells the server who hit whom -> hit-confirm, only for the real attacker
+///   PlayerMana.Spent (a card was paid for) -> card cast sound, sent to everyone
 ///   PlayerMovement.IsGrounded and Rigidbody velocity -> jump / land (your own player only)
 /// </summary>
 [RequireComponent(typeof(Health))]
@@ -62,13 +63,13 @@ public class PlayerCombatAudio : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         health.currentHealth.OnValueChanged += OnHealthChanged;
-        if (mana != null) mana.currentMana.OnValueChanged += OnManaChanged;
+        if (mana != null && IsOwner) mana.Spent += OnCardPaid;
     }
 
     public override void OnNetworkDespawn()
     {
         if (health != null) health.currentHealth.OnValueChanged -= OnHealthChanged;
-        if (mana != null) mana.currentMana.OnValueChanged -= OnManaChanged;
+        if (mana != null) mana.Spent -= OnCardPaid;
     }
 
     private void Update()
@@ -97,25 +98,48 @@ public class PlayerCombatAudio : NetworkBehaviour
         {
             SfxPlayer.Play2D(SfxPlayer.Pick(hurtClips), damageVolume);
         }
-        else if (current > 0f)
-        {
-            // It's a 1v1, so if the OTHER player's health drops, you hit them.
-            // Kills are handled by the score sound in MatchAudio instead.
-            SfxPlayer.Play2D(SfxPlayer.Pick(hitConfirmClips), damageVolume);
-        }
     }
 
-    private void OnManaChanged(int previous, int current)
+    // Server only, called by Health.ApplyDamage. The server knows who dealt
+    // the damage, so the hit-confirm goes only to the real attacker (not to
+    // you when your opponent hurts themselves, e.g. with Life Tap).
+    // Kills are handled by the score sound in MatchAudio instead.
+    public void ServerOnDamaged(ulong attackerId, bool killed)
     {
-        if (current >= previous) return;
-        if (Time.time - lastPhaseChangeTime < ignoreAfterPhaseChange) return;
-        if (havePhase && (lastPhase == MatchPhase.Countdown || lastPhase == MatchPhase.MatchOver)) return;
+        if (!IsServer || killed || attackerId == OwnerClientId) return;
+        if (NetworkManager == null || !NetworkManager.ConnectedClients.ContainsKey(attackerId)) return;
 
-        AudioClip clip = SfxPlayer.Pick(castClips);
-        if (IsOwner)
-            SfxPlayer.Play2D(clip, castVolume);
-        else
-            SfxPlayer.Play3D(clip, transform.position, castVolume);
+        HitConfirmClientRpc(new ClientRpcParams
+        {
+            Send = new ClientRpcSendParams { TargetClientIds = new[] { attackerId } }
+        });
+    }
+
+    [ClientRpc]
+    private void HitConfirmClientRpc(ClientRpcParams rpcParams = default)
+    {
+        SfxPlayer.Play2D(SfxPlayer.Pick(hitConfirmClips), damageVolume);
+    }
+
+    // Owner: a card was just paid for. Play it right away for yourself, and
+    // tell everyone else so they hear it from where you are standing.
+    private void OnCardPaid(int cost)
+    {
+        SfxPlayer.Play2D(SfxPlayer.Pick(castClips), castVolume);
+        CastSoundServerRpc();
+    }
+
+    [ServerRpc]
+    private void CastSoundServerRpc()
+    {
+        CastSoundClientRpc();
+    }
+
+    [ClientRpc]
+    private void CastSoundClientRpc()
+    {
+        if (IsOwner) return; // already played locally
+        SfxPlayer.Play3D(SfxPlayer.Pick(castClips), transform.position, castVolume);
     }
 
     private void FixedUpdate()

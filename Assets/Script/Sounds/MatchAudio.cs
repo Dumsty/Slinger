@@ -17,9 +17,9 @@ public class MatchAudio : MonoBehaviour
     [SerializeField] private float musicFadeTime = 0.75f;
 
     [Header("Countdown")]
-    [Tooltip("Plays each second of the pre-match countdown.")]
+    [Tooltip("Plays each second of the pre-match countdown and the round-start countdown.")]
     [SerializeField] private AudioClip countdownTick;
-    [Tooltip("Plays when the match starts.")]
+    [Tooltip("Plays when a round starts and players can move (when FIGHT! appears).")]
     [SerializeField] private AudioClip goClip;
 
     [Header("Score and result")]
@@ -34,6 +34,7 @@ public class MatchAudio : MonoBehaviour
     private MatchManager match;
     private bool subscribed;
     private int lastTickSecond = -1;
+    private int lastFreezeTick = -1;
 
     private void Awake()
     {
@@ -74,6 +75,7 @@ public class MatchAudio : MonoBehaviour
 
         match.phase.OnValueChanged += OnPhaseChanged;
         match.countdownRemaining.OnValueChanged += OnCountdownChanged;
+        match.roundFreezeRemaining.OnValueChanged += OnFreezeChanged;
         match.scoreA.OnValueChanged += OnScoreAChanged;
         match.scoreB.OnValueChanged += OnScoreBChanged;
         subscribed = true;
@@ -88,6 +90,7 @@ public class MatchAudio : MonoBehaviour
         {
             match.phase.OnValueChanged -= OnPhaseChanged;
             match.countdownRemaining.OnValueChanged -= OnCountdownChanged;
+            match.roundFreezeRemaining.OnValueChanged -= OnFreezeChanged;
             match.scoreA.OnValueChanged -= OnScoreAChanged;
             match.scoreB.OnValueChanged -= OnScoreBChanged;
         }
@@ -113,8 +116,9 @@ public class MatchAudio : MonoBehaviour
         {
             lastTickSecond = -1;
         }
-        else if (current == MatchPhase.InProgress && previous == MatchPhase.Countdown)
+        else if (current == MatchPhase.InProgress && previous == MatchPhase.Countdown && match.roundStartFreeze <= 0f)
         {
+            // No round-start freeze configured: the match starts right now.
             SfxPlayer.Play2D(goClip, stingerVolume, 0f);
         }
         else if (current == MatchPhase.MatchOver)
@@ -132,6 +136,29 @@ public class MatchAudio : MonoBehaviour
         {
             lastTickSecond = second;
             SfxPlayer.Play2D(countdownTick, stingerVolume, 0f);
+        }
+    }
+
+    // Round-start freeze (3, 2, 1): a tick each second, then "go" the moment
+    // players can move - the same moment the countdown shows FIGHT!
+    private void OnFreezeChanged(float previous, float current)
+    {
+        if (match == null || match.phase.Value != MatchPhase.InProgress) { lastFreezeTick = -1; return; }
+
+        if (current > 0f)
+        {
+            int second = Mathf.CeilToInt(current);
+            if (current > previous) lastFreezeTick = -1; // a new round's freeze just started
+            if (second != lastFreezeTick)
+            {
+                lastFreezeTick = second;
+                SfxPlayer.Play2D(countdownTick, stingerVolume, 0f);
+            }
+        }
+        else if (previous > 0f)
+        {
+            lastFreezeTick = -1;
+            SfxPlayer.Play2D(goClip, stingerVolume, 0f);
         }
     }
 
