@@ -25,6 +25,8 @@ public class PauseMenu : MonoBehaviour
     void Update()
     {
         if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsListening) return;
+        // Esc while choosing a key on the Key Bindings page only cancels that.
+        if (ControlsMenu.CapturingKey) return;
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             if (DeckStation.editingDeck)

@@ -15,6 +15,10 @@ using TMPro;
 /// load controls from the scene are moved into that sidebar, so they keep
 /// working exactly as before. Hovering a tile shows DeckCardPreview: a cloud
 /// with the card's description and a spinning 3D model of the card.
+///
+/// The lobby HUD (with its Ready/Unready text) is hidden while the shop is
+/// open, so the bottom of the sidebar has a ready button, and the Ready key
+/// (R by default) readies up from here too.
 /// </summary>
 public class DeckBuilderUI : MonoBehaviour
 {
@@ -58,11 +62,15 @@ public class DeckBuilderUI : MonoBehaviour
         HookButton(deleteButton, DeleteBuild);
         RebuildBuildsDropdown(null);
         SetStatus("");
+
+        ReadyToggle.Rejected += OnReadyRejected;
+        UpdateReadyButton();
     }
 
     void OnDisable()
     {
         DeckCardPreview.Hide();
+        ReadyToggle.Rejected -= OnReadyRejected;
     }
 
     // Trims the deck to match what's actually owned (in case inventory
@@ -120,6 +128,7 @@ public class DeckBuilderUI : MonoBehaviour
         }
 
         UpdateDeckSizeText();
+        UpdateDeckHint();
         if (hand != null) hand.ReportDeckSize(deck.deckList.Count);
 
         // Rebuild tiles only if the owned cards changed; otherwise just update
@@ -305,7 +314,159 @@ public class DeckBuilderUI : MonoBehaviour
 
     void SetStatus(string msg)
     {
+        deckHintShowing = false;
         if (statusText != null) statusText.text = msg;
+    }
+
+    // A "your deck isn't full" message: kept up to date as cards are added,
+    // and cleared once the deck is full.
+    bool deckHintShowing;
+    void ShowDeckHint(string msg)
+    {
+        SetStatus(msg);
+        deckHintShowing = true;
+    }
+
+    void UpdateDeckHint()
+    {
+        if (!deckHintShowing) return;
+        if (DeckFull()) SetStatus("");
+        else ShowDeckHint(FillDeckMessage());
+    }
+
+    string FillDeckMessage()
+    {
+        int count = deck != null ? deck.deckList.Count : 0, max = deck != null ? deck.maxDeckSize : 0;
+        return "Fill your deck to ready up (" + count + " / " + max + ")";
+    }
+
+    // ---------- Ready up ----------
+
+    Button readyButton;
+    Image readyBack, readyKeyBack;
+    TMP_Text readyLabel, readyKeyText;
+    string shownReadyKey;
+    float deckFlash;        // capacity bar flashes red when readying with a short deck
+    float nextUnreadyTime;
+    const float FlashTime = 0.6f;
+
+    void Update()
+    {
+        UpdateReadyButton();
+
+        if (deckFlash > 0f)
+        {
+            deckFlash = Mathf.Max(0f, deckFlash - Time.unscaledDeltaTime);
+            if (capacityBack != null) capacityBack.color = Color.Lerp(CapacityBackColor, DeckShortColor, deckFlash / FlashTime);
+        }
+
+        if (!ReadyToggle.CanReadyNow()) return;
+
+        // A ready player has to keep a full deck (MatchManager only checks it
+        // when they ready up), so taking a card out un-readies them.
+        if (deck != null && ReadyToggle.LocalIsReady() && !DeckFull() && Time.unscaledTime >= nextUnreadyTime)
+        {
+            nextUnreadyTime = Time.unscaledTime + 0.5f;   // give the server time to answer
+            ReadyToggle.SetLocalReady(false);
+            ShowDeckHint("Deck isn't full, so you're no longer ready");
+        }
+
+        // Typing a build name: R is just a letter.
+        if (PauseMenu.paused || UITyping.IsTyping || MessagePopup.IsOpen) return;
+        if (KeyBindings.Pressed(GameAction.Ready)) ToggleReady();
+    }
+
+    bool DeckFull() => deck != null && deck.deckList.Count >= deck.maxDeckSize;
+
+    void ToggleReady()
+    {
+        if (!ReadyToggle.CanReadyNow()) return;
+
+        if (ReadyToggle.LocalIsReady())
+        {
+            ReadyToggle.SetLocalReady(false);
+            return;
+        }
+        if (!DeckFull())
+        {
+            ShowDeckHint(FillDeckMessage());
+            deckFlash = FlashTime;
+            return;
+        }
+        ReadyToggle.SetLocalReady(true);
+    }
+
+    // The server only turns a ready request down for a short deck.
+    void OnReadyRejected(string message)
+    {
+        ShowDeckHint(message);
+        deckFlash = FlashTime;
+    }
+
+    // Shows the server-confirmed state: "Ready Up", gold "Ready", and dimmed
+    // while the deck isn't full yet. The key cap follows the binding.
+    void UpdateReadyButton()
+    {
+        if (readyButton == null) return;
+
+        bool show = ReadyToggle.CanReadyNow();
+        if (readyButton.gameObject.activeSelf != show) readyButton.gameObject.SetActive(show);
+        if (!show) return;
+
+        bool ready = ReadyToggle.LocalIsReady();
+        bool usable = ready || DeckFull();
+        readyLabel.text = ready ? "Ready" : "Ready Up";
+        readyLabel.color = ready ? Gold : new Color(1f, 1f, 1f, usable ? 1f : 0.4f);
+        readyBack.color = ready ? ReadyOnColor : ButtonColor;
+        readyKeyBack.color = new Color(1f, 1f, 1f, usable ? 0.92f : 0.35f);
+
+        string key = KeyBindings.KeyLabel(GameAction.Ready);
+        if (key != shownReadyKey)
+        {
+            shownReadyKey = key;
+            readyKeyText.text = key;
+            // Key cap grows for long names ("Left Click"). With a short key the
+            // label stays centred like Save / Delete; otherwise it fills the rest.
+            float w = Mathf.Max(42f, readyKeyText.GetPreferredValues(key).x + 20f);
+            readyKeyBack.rectTransform.sizeDelta = new Vector2(w, 42f);
+            float right = 16f + w + 8f;
+            float left = w <= 60f ? right : 16f;
+            readyLabel.rectTransform.offsetMin = new Vector2(left, 0f);
+            readyLabel.rectTransform.offsetMax = new Vector2(-right, 0f);
+        }
+    }
+
+    const float ReadyButtonHeight = 60f;   // same as Save / Delete
+
+    // Bottom of the sidebar: the bottom right of the shop, clear of the join
+    // code banner that sits at the top of the screen while hosting.
+    void BuildReadyButton(Transform sidebar)
+    {
+        Image back = NewImage("ReadyButton", sidebar, ButtonColor, 12f);
+        var rt = back.rectTransform;
+        Stretch(rt, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(20, 16), new Vector2(-20, 16 + ReadyButtonHeight));
+
+        readyBack = back;
+        readyButton = back.gameObject.AddComponent<Button>();
+        readyButton.targetGraphic = back;
+        readyButton.onClick.AddListener(ToggleReady);
+
+        readyLabel = NewText("Label", rt, 28, Color.white, FontStyles.Bold);
+        Stretch(readyLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(66, 0), new Vector2(-66, 0));
+
+        // Key cap on the right: a white key with dark text, like the boxes on
+        // the Key Bindings page. (The hover card goes left of the label.)
+        readyKeyBack = NewImage("Key", rt, Color.white, 8f);
+        var k = readyKeyBack.rectTransform;
+        k.anchorMin = k.anchorMax = k.pivot = new Vector2(1f, 0.5f);
+        k.anchoredPosition = new Vector2(-16f, 0f);
+        k.sizeDelta = new Vector2(42f, 42f);
+        readyKeyText = NewText("Text", k, 24, new Color(0.12f, 0.12f, 0.15f), FontStyles.Bold);
+        Stretch(readyKeyText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+        // (ButtonHoverInflate adds the same hover grow and spinning card as
+        // Save / Delete by itself.)
+        shownReadyKey = null;
     }
 
     // ---------- Saved builds (unchanged behaviour) ----------
@@ -420,9 +581,12 @@ public class DeckBuilderUI : MonoBehaviour
     static readonly Color CostColor = new Color(0.2f, 0.45f, 0.95f, 1f);
     static readonly Color ButtonColor = new Color(1f, 1f, 1f, 0.14f);
     static readonly Color FieldColor = new Color(0f, 0f, 0f, 0.45f);
+    static readonly Color CapacityBackColor = new Color(1f, 1f, 1f, 0.1f);
+    static readonly Color DeckShortColor = new Color(1f, 0.35f, 0.3f, 0.6f);
+    static readonly Color ReadyOnColor = new Color(1f, 0.78f, 0.25f, 0.22f);
 
     RectTransform layout, shopRoot, canvasRT;
-    Image capacityFill;
+    Image capacityFill, capacityBack;
 
     void BuildLayout()
     {
@@ -465,7 +629,8 @@ public class DeckBuilderUI : MonoBehaviour
         title.text = "DECK SHOP";
         Stretch(title.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 1f), new Vector2(36, -86), new Vector2(0, -20));
 
-        Image barBack = NewImage("CapacityBar", panel.transform, new Color(1f, 1f, 1f, 0.1f), 9f);
+        Image barBack = NewImage("CapacityBar", panel.transform, CapacityBackColor, 9f);
+        capacityBack = barBack;
         Stretch(barBack.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
         barBack.rectTransform.pivot = new Vector2(1f, 1f);
         barBack.rectTransform.sizeDelta = new Vector2(420, 18);
@@ -541,10 +706,14 @@ public class DeckBuilderUI : MonoBehaviour
             statusText.gameObject.SetActive(true);
         }
 
+        // Ready up button at the very bottom, with the hint just above it.
+        BuildReadyButton(side.transform);
+
+        float hintBottom = 16 + ReadyButtonHeight + 10;
         TMP_Text hint = NewText("Hint", side.transform, 20, new Color(1f, 1f, 1f, 0.45f), FontStyles.Italic);
         hint.textWrappingMode = TextWrappingModes.Normal;
         hint.text = "Hover a card to see what it does. Walk away from the station to close.";
-        Stretch(hint.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(20, 16), new Vector2(-20, 86));
+        Stretch(hint.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(20, hintBottom), new Vector2(-20, hintBottom + 62));
 
         // Hide the old containers now that their contents have moved.
         if (oldScroll != null && oldScroll != shopRoot && !layout.IsChildOf(oldScroll)) oldScroll.gameObject.SetActive(false);

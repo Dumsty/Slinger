@@ -208,7 +208,8 @@ public class MatchManager : NetworkBehaviour
         return false;
     }
 
-    // Called by ReadyToggle when the player presses R. Ready requests are
+    // Called by ReadyToggle (lobby HUD) or DeckBuilderUI (deck shop) when the
+    // player presses the Ready key (R by default). Ready requests are
     // rejected (with a message back to the requester) unless their deck
     // is full, so both players always compete with an equal deck size.
     public void SetReady(ulong clientId, bool ready)

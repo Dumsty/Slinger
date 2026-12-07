@@ -169,7 +169,7 @@ public class WizardAnimator : NetworkBehaviour
         if (PauseMenu.paused || UITyping.IsTyping)
             return;
 
-        if (!Input.GetButtonDown("Jump"))
+        if (!KeyBindings.Pressed(GameAction.Jump))
             return;
 
         bool rawGrounded = movement == null || movement.IsGrounded;

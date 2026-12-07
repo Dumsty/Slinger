@@ -4,7 +4,8 @@ using Unity.Netcode;
 
 /// <summary>
 /// Local player's melee attack: a short-range raycast hit with a cooldown,
-/// triggered by F. Not networked/RPC'd - damage is applied directly via
+/// triggered by the Melee key (F unless rebound, see KeyBindings).
+/// Not networked/RPC'd - damage is applied directly via
 /// Health.TakeDamage, which handles server-authoritative validation itself.
 /// </summary>
 public class MeleeAttack : NetworkBehaviour
@@ -47,7 +48,7 @@ public class MeleeAttack : NetworkBehaviour
             cooldownBar.value = cooldownTimer / cooldown;
         }
 
-        if (Input.GetKeyDown(KeyCode.F) && cooldownTimer <= 0 && !MatchManager.RoundFrozenNow())
+        if (KeyBindings.Pressed(GameAction.Melee) && cooldownTimer <= 0 && !MatchManager.RoundFrozenNow())
         {
             cooldownTimer = cooldown;
             Attack();

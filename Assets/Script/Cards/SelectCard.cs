@@ -4,7 +4,7 @@ using Unity.Netcode;
 /// <summary>
 /// Handles selecting and playing cards from the local player's hand:
 /// number-key and scroll-wheel selection, visual fan layout, and playing
-/// the active card on left click.
+/// the active card with the Play Card key (left click unless rebound).
 /// </summary>
 public class SelectCard : NetworkBehaviour
 {
@@ -207,7 +207,7 @@ public class SelectCard : NetworkBehaviour
     // in hand if the player can't pay its mana cost.
     private void HandlePlayInput()
     {
-        if (!Input.GetMouseButtonDown(0)) return;
+        if (!KeyBindings.Pressed(GameAction.PlayCard)) return;   // left click unless rebound
         if (activeSlot == -1 || playerHand.hand[activeSlot] == null) return;
         if (invisibility != null && invisibility.IsInvisible) return;
         if (MatchManager.RoundFrozenNow()) return; // start-of-round countdown
