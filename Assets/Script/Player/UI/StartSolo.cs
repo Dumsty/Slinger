@@ -50,6 +50,8 @@ public class SoloMode : MonoBehaviour
         }
 
         nm.GetComponent<UnityTransport>().SetConnectionData("127.0.0.1", FindFreeLocalPort());
+        ConnectionGate.Install(nm);
+        ConnectionGate.SetRequestedName(nm, LocalUsername.Requested);
 
         if (!nm.StartHost() || nm.SceneManager == null)
         {

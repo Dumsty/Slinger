@@ -24,21 +24,55 @@ public class NetworkUI : MonoBehaviour
     // pause menu) after this object's own UI has been hidden.
     public static string HostJoinCode = "";
 
-    async void Start()
+    // Unity Services sign-in, started in Start. Host/Join wait for it, so
+    // clicking Host right as the menu opens can't fail with "not signed in".
+    static System.Threading.Tasks.Task servicesReady;
+
+    // True from the moment Host is clicked until it has finished or failed,
+    // so a double click (or Host + Join) can't start two sessions at once.
+    // That was the cause of "[Netcode] Can't start while listening".
+    bool hosting;
+
+    void Start()
     {
         // The code is typed into the Enter Code popup now (JoinCodePopup),
         // so the old box on the Duel panel is hidden.
         if (joinCodeInput != null) joinCodeInput.gameObject.SetActive(false);
 
-        await UnityServices.InitializeAsync();
+        EnsureServices();
+    }
+
+    static System.Threading.Tasks.Task EnsureServices()
+    {
+        if (servicesReady == null || servicesReady.IsFaulted || servicesReady.IsCanceled)
+            servicesReady = SignIn();
+        return servicesReady;
+    }
+
+    static async System.Threading.Tasks.Task SignIn()
+    {
+        if (UnityServices.State != ServicesInitializationState.Initialized)
+            await UnityServices.InitializeAsync();
         if (!AuthenticationService.Instance.IsSignedIn)
             await AuthenticationService.Instance.SignInAnonymouslyAsync();
     }
 
     public async void Host()
     {
+        if (hosting || joining) return;
+        if (!ConnectionGate.CheckLocalUsername()) return;
+
+        hosting = true;
         try
         {
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm == null)
+            {
+                MessagePopup.Show("Couldn't Host", "The network manager is missing from this scene.");
+                return;
+            }
+
+            await EnsureServices();
             await EnsureCleanNetworkState();
 
             Allocation allocation = await RelayService.Instance.CreateAllocationAsync(2);
@@ -50,17 +84,36 @@ public class NetworkUI : MonoBehaviour
                 allocation.RelayServer.IpV4, (ushort)allocation.RelayServer.Port,
                 allocation.AllocationIdBytes, allocation.Key, allocation.ConnectionData);
 
-            NetworkManager.Singleton.StartHost();
+            ConnectionGate.Install(nm);
+            ConnectionGate.SetRequestedName(nm, LocalUsername.Requested);
+
+            if (!nm.StartHost() || nm.SceneManager == null)
+            {
+                HostJoinCode = "";
+                if (joinCodeDisplay != null) joinCodeDisplay.text = "";
+                if (nm.IsListening) nm.Shutdown();
+                MessagePopup.Show("Couldn't Host", "Something went wrong starting the game. Please try again.");
+                return;
+            }
 
             // Only the host/server triggers the scene load - Netcode's
             // scene manager pulls any connected clients along with it.
-            NetworkManager.Singleton.SceneManager.LoadScene(gameSceneName, UnityEngine.SceneManagement.LoadSceneMode.Single);
+            nm.SceneManager.LoadScene(gameSceneName, UnityEngine.SceneManagement.LoadSceneMode.Single);
             CloseMenus();
         }
         catch (System.Exception e)
         {
             Debug.LogWarning("Host failed: " + e);
+            HostJoinCode = "";
+            if (joinCodeDisplay != null) joinCodeDisplay.text = "";
+            // Don't leave a half-started session running.
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+                NetworkManager.Singleton.Shutdown();
             MessagePopup.Show("Couldn't Host", "Couldn't create a game. Check your internet connection and try again.");
+        }
+        finally
+        {
+            hosting = false;
         }
     }
 
@@ -72,7 +125,8 @@ public class NetworkUI : MonoBehaviour
     // popup, and the popup's Join button calls JoinWithCode.
     public void Join()
     {
-        if (joining) return;
+        if (joining || hosting) return;
+        if (!ConnectionGate.CheckLocalUsername()) return;
         JoinCodePopup.Show(this);
     }
 
@@ -82,7 +136,8 @@ public class NetworkUI : MonoBehaviour
     // Every failure shows a MessagePopup explaining what went wrong.
     public async System.Threading.Tasks.Task<bool> JoinWithCode(string rawCode)
     {
-        if (joining) return false;   // ignore double-clicks while a join is in progress
+        if (joining || hosting) return false;   // ignore double-clicks while a join or host is in progress
+        if (!ConnectionGate.CheckLocalUsername()) return false;
 
         // Joining someone else's game - a code left over from a session this
         // player hosted earlier no longer applies, so the pause menu
@@ -105,6 +160,7 @@ public class NetworkUI : MonoBehaviour
         joining = true;
         try
         {
+            await EnsureServices();
             await EnsureCleanNetworkState();
 
             JoinAllocation allocation = await RelayService.Instance.JoinAllocationAsync(code);
@@ -113,6 +169,10 @@ public class NetworkUI : MonoBehaviour
                 allocation.RelayServer.IpV4, (ushort)allocation.RelayServer.Port,
                 allocation.AllocationIdBytes, allocation.Key, allocation.ConnectionData,
                 allocation.HostConnectionData);
+
+            // The host checks our username (ConnectionGate) before letting us in.
+            ConnectionGate.Install(NetworkManager.Singleton);
+            ConnectionGate.SetRequestedName(NetworkManager.Singleton, LocalUsername.Requested);
 
             // Only close the menu once we're actually connected, so a failed
             // connection leaves the player on the join screen with a popup.
@@ -150,6 +210,8 @@ public class NetworkUI : MonoBehaviour
         catch (System.Exception e)
         {
             Debug.LogWarning("Join failed: " + e);
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+                NetworkManager.Singleton.Shutdown();
             MessagePopup.Show("Couldn't Connect", "Couldn't reach the game server. Check your internet connection and try again.");
             return false;
         }

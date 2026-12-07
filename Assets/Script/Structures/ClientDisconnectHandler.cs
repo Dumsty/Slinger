@@ -9,21 +9,34 @@ using Unity.Netcode;
 /// </summary>
 public class ClientDisconnectHandler : MonoBehaviour
 {
-    void OnEnable()
+    // The NetworkManager we're listening to. Hooked up lazily, because this
+    // can be enabled before NetworkManager.Singleton is set.
+    NetworkManager hooked;
+
+    void OnEnable() { TryHook(); }
+    void Start() { TryHook(); }
+    void Update() { if (hooked == null) TryHook(); }
+
+    void TryHook()
     {
-        if (NetworkManager.Singleton != null)
-            NetworkManager.Singleton.OnClientDisconnectCallback += OnDisconnected;
+        NetworkManager nm = NetworkManager.Singleton;
+        if (nm == null || nm == hooked) return;
+        Unhook();
+        nm.OnClientDisconnectCallback += OnDisconnected;
+        hooked = nm;
     }
 
-    void OnDisable()
+    void Unhook()
     {
-        if (NetworkManager.Singleton != null)
-            NetworkManager.Singleton.OnClientDisconnectCallback -= OnDisconnected;
+        if (hooked != null) hooked.OnClientDisconnectCallback -= OnDisconnected;
+        hooked = null;
     }
+
+    void OnDisable() { Unhook(); }
 
     void OnDisconnected(ulong clientId)
     {
-        if (NetworkManager.Singleton.IsServer) return;
+        if (NetworkManager.Singleton == null || NetworkManager.Singleton.IsServer) return;
 
         // OnClientDisconnectCallback can fire for other clients too - only
         // react when it's this client that was disconnected.
@@ -31,6 +44,10 @@ public class ClientDisconnectHandler : MonoBehaviour
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+
+        // Only when we were actually in the game: a refused or failed join
+        // happens on the menu, where the Join popup explains what went wrong.
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "MainMenu") return;
 
         UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
     }
