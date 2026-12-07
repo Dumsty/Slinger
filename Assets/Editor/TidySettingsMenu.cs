@@ -17,6 +17,8 @@ using UnityEngine.UI;
 ///   Back
 /// The in-game menu was missing Resolution, Fullscreen and Volume, so they're
 /// copied over from the main menu and hooked up to its SettingsMenu.
+/// (The Key Bindings row under CONTROLS isn't saved in the scenes: ControlsMenu
+/// adds it when the game runs, making room by moving these rows.)
 /// Every control gets a plain-English label on the left, and sliders get
 /// their current value shown on the right. Sizes are in 1920x1080 canvas
 /// units and the canvas scales with the screen, so it looks the same on any

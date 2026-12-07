@@ -4,7 +4,8 @@ using System.Collections.Generic;
 using TMPro;
 
 /// <summary>
-/// Settings screen for sensitivity, FOV, volume, fullscreen and resolution.
+/// Settings screen for sensitivity, FOV, key bindings, volume, fullscreen and
+/// resolution (key bindings live on their own page, see ControlsMenu).
 /// Reused in both the main menu and the in-game pause menu - only assign
 /// pauseUI in the pause-menu instance and mainMenuUI in the main-menu
 /// instance; Back() only touches whichever one is actually assigned.
@@ -68,6 +69,12 @@ public class SettingsMenu : MonoBehaviour
 
     // Parallel to the dropdown entries, so index -> actual resolution
     readonly List<Vector2Int> resOptions = new List<Vector2Int>();
+
+    // Adds the "Key Bindings" row and its page to the settings panel.
+    void Awake()
+    {
+        ControlsMenu.AttachTo(this);
+    }
 
     void OnEnable()
     {

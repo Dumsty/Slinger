@@ -83,7 +83,7 @@ public class PlayerMovement : NetworkBehaviour
 
         UpdateGroundedState();
         bool effectivelyGrounded = groundedTimer > 0;
-        bool wantsCrouch = !UITyping.IsTyping && Input.GetKey(KeyCode.C) && effectivelyGrounded;
+        bool wantsCrouch = !UITyping.IsTyping && KeyBindings.Held(GameAction.Crouch) && effectivelyGrounded;
         Crouching = wantsCrouch;
 
         Vector3 inputDir = GetCameraRelativeInput();
@@ -110,7 +110,7 @@ public class PlayerMovement : NetworkBehaviour
         if (UITyping.IsTyping) return;
         if (MatchManager.RoundFrozenNow()) return;
 
-        if (Input.GetButtonDown("Jump")) HandleJump();
+        if (KeyBindings.Pressed(GameAction.Jump)) HandleJump();
     }
 
     // groundedGrace gives a short window after leaving the ground where
@@ -126,8 +126,8 @@ public class PlayerMovement : NetworkBehaviour
     {
         if (UITyping.IsTyping) return Vector3.zero;
 
-        Vector3 dir = Camera.main.transform.TransformDirection(
-            new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical")));
+        Vector2 move = KeyBindings.Move();   // the player's movement keys (WASD by default)
+        Vector3 dir = Camera.main.transform.TransformDirection(new Vector3(move.x, 0, move.y));
         dir.y = 0;
         return dir;
     }
