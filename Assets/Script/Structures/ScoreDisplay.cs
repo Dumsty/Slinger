@@ -6,8 +6,9 @@ using Unity.Netcode;
 /// <summary>
 /// Compact scoreboard at the top of the screen during a match and while the
 /// final score is shown after it ends: a rounded dark panel with a gold
-/// rim, each player's name with gold diamond pips as their score ("first
-/// to N"), and a "YOU" tag on your side. A newly won diamond pops in.
+/// rim, each player's username (from PlayerName) with gold diamond pips as
+/// their score ("first to N"), and a "YOU" tag on your side. A newly won
+/// diamond pops in.
 ///
 /// Builds its own overlay canvas in code. The old prefab label is kept
 /// (and still toggled as before) but its text is hidden.
@@ -27,6 +28,7 @@ public class ScoreDisplay : MonoBehaviour
     class Side
     {
         public TextMeshProUGUI name, you;
+        public string title; // shown if this slot has no player
         public RectTransform pipRow;
         public Image[] pips = new Image[0];
         public int last = -1;
@@ -66,12 +68,15 @@ public class ScoreDisplay : MonoBehaviour
         firstTo.text = "FIRST TO " + win;
 
         ulong me = NetworkManager.Singleton != null ? NetworkManager.Singleton.LocalClientId : ulong.MaxValue;
-        UpdateSide(a, mm.scoreA.Value, win, me == mm.clientAId.Value, mm.winner.Value == 1, dt);
-        UpdateSide(b, mm.scoreB.Value, win, me == mm.clientBId.Value, mm.winner.Value == 2, dt);
+        UpdateSide(a, mm.clientAId.Value, mm.scoreA.Value, win, me == mm.clientAId.Value, mm.winner.Value == 1, dt);
+        UpdateSide(b, mm.clientBId.Value, mm.scoreB.Value, win, me == mm.clientBId.Value, mm.winner.Value == 2, dt);
     }
 
-    void UpdateSide(Side s, int score, int win, bool isMe, bool isWinner, float dt)
+    void UpdateSide(Side s, ulong clientId, int score, int win, bool isMe, bool isWinner, float dt)
     {
+        string playerName = clientId != ulong.MaxValue ? PlayerName.NameFor(clientId) : s.title;
+        if (s.name.text != playerName) s.name.text = playerName;
+
         if (s.last >= 0 && score > s.last) s.popT = 0f;
         s.last = score;
         s.popT += dt;
@@ -132,7 +137,7 @@ public class ScoreDisplay : MonoBehaviour
 
     Side BuildSide(Transform parent, float dir, string title, Color team)
     {
-        var s = new Side { team = team };
+        var s = new Side { team = team, title = title };
         Vector2 mid = new Vector2(0.5f, 0.5f);
         float x = dir * 95f;
 
@@ -143,6 +148,10 @@ public class ScoreDisplay : MonoBehaviour
 
         s.name = MatchHudStyle.Text("Name", parent, mid, new Vector2(x, 10f), new Vector2(160f, 30f), 23f, Color.white);
         s.name.text = title;
+        // Usernames can be up to 16 characters: long ones shrink to fit.
+        s.name.enableAutoSizing = true;
+        s.name.fontSizeMin = 12f;
+        s.name.fontSizeMax = 23f;
         MatchHudStyle.Glow(s.name, new Color(0f, 0f, 0f, 0.6f), 0.1f);
 
         s.pipRow = MatchHudStyle.Rect("Pips", parent, mid, new Vector2(x, -20f), new Vector2(160f, 20f));
